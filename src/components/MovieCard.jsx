@@ -11,7 +11,15 @@ export default function MovieCard({ movie, index, onDeleteMovie }) {
     <tr>
       <td>{index + 1}</td>
       <td>
-        <img src={movie.poster} alt={movie.judul} width="45" className="rounded" />
+        <img
+          src={movie.poster}
+          alt={movie.judul}
+          width="45"
+          height="68"
+          loading="lazy"
+          decoding="async"
+          className="rounded object-fit-cover"
+        />
       </td>
       <td className="fw-semibold">{movie.judul}</td>
       <td><span className="badge bg-secondary">{movie.tipe}</span></td>

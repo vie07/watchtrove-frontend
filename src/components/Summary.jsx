@@ -1,7 +1,11 @@
+import { useMemo } from 'react';
+import { calculateWatchStats } from '../utils/movieUtils';
+
 export default function Summary({ movies }) {
-  const completed = movies.filter((m) => m.status === 'completed').length;
-  const watching = movies.filter((m) => m.status === 'watching').length;
-  const plan = movies.filter((m) => m.status === 'plan_to_watch').length;
+  const { completed, watching, plan } = useMemo(
+    () => calculateWatchStats(movies),
+    [movies]
+  );
 
   return (
     <div className="row g-3 mb-4">
