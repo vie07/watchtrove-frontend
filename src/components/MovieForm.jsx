@@ -7,6 +7,53 @@ export default function MovieForm({ onAddMovie }) {
   const [status, setStatus] = useState('plan_to_watch');
   const [rating, setRating] = useState('');
 
+  // State untuk fitur AI (Human-in-the-Loop)
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiDraftNotice, setAiDraftNotice] = useState(false);
+
+  const handleAiGenerate = async () => {
+    if (aiPrompt.trim().length < 5) {
+      setAiError('Masukkan minimal 5 karakter teks deskripsi tontonan.');
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError('');
+    setAiDraftNotice(false);
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('http://localhost:3001/ai/parse-movie', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ text: aiPrompt }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
+        throw new Error(msg || 'Gagal memproses teks dengan AI.');
+      }
+
+      // Human-in-the-Loop: hanya mengisi draf form, tidak langsung simpan ke DB
+      setTitle(data.title || '');
+      setType(data.type === 'Film Layar Lebar' ? 'Film' : data.type || 'Film');
+      setGenre(data.genre || '');
+      setStatus(data.status || 'plan_to_watch');
+      setRating(data.rating !== undefined ? String(data.rating) : '');
+      setAiDraftNotice(true);
+    } catch (err) {
+      setAiError(err.message || 'Gagal terhubung ke server AI.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -18,18 +65,52 @@ export default function MovieForm({ onAddMovie }) {
       genre: genre || 'Umum',
       status: status,
       rating: rating ? parseFloat(rating) : '-',
-      poster: '/images/poster-interstellar.jpg'
+      poster: '/images/poster-interstellar.jpg',
     };
 
     onAddMovie(newMovie);
     setTitle('');
     setGenre('');
     setRating('');
+    setAiPrompt('');
+    setAiDraftNotice(false);
   };
 
   return (
     <div className="card bg-surface p-4 border-secondary mb-4">
       <h4 className="text-info mb-3">Tambah Entri ke Watchlist</h4>
+
+      {/* Kotak Input AI (Human-in-the-Loop) */}
+      <div className="mb-4 p-3 rounded border border-info bg-dark">
+        <label className="form-label text-info fw-semibold small">
+          ✨ Isi Cepat dengan AI (Human-in-the-Loop)
+        </label>
+        <div className="input-group">
+          <input
+            type="text"
+            className="form-control bg-input text-light border-secondary"
+            placeholder="Contoh: Baru kelar nonton Dune Part Two, film sci-fi keren rating 9.5"
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            disabled={aiLoading}
+          />
+          <button
+            type="button"
+            className="btn btn-info fw-semibold"
+            onClick={handleAiGenerate}
+            disabled={aiLoading}
+          >
+            {aiLoading ? 'Memproses...' : 'Buat Draf'}
+          </button>
+        </div>
+        {aiError && <div className="text-danger small mt-2">⚠️ {aiError}</div>}
+        {aiDraftNotice && (
+          <div className="text-warning small mt-2">
+            Draf diisi oleh AI. Periksa kembali isian di bawah, lalu klik <strong>Tambah</strong> untuk menyimpan ke database.
+          </div>
+        )}
+      </div>
+
       <form onSubmit={handleSubmit}>
         <div className="row g-3">
           <div className="col-12 col-md-6">
